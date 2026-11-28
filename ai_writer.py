@@ -97,7 +97,7 @@ def _generate_content(system_message, user_message, response_format=None):
             "AI writing is not configured. Set the GEMINI_API_KEY environment variable."
         )
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
 
     endpoint = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
