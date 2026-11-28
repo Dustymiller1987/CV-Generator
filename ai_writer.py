@@ -36,10 +36,10 @@ def improve_cv(fields, target_role="", job_description=""):
         "target_role": target_role,
         "job_description": job_description,
     }
-    result = _chat_completion(
+    result = _generate_content(
         instructions,
         json.dumps(user_content, ensure_ascii=False),
-        response_format={"type": "json_object"},
+        response_format="application/json",
     )
     try:
         improvements = json.loads(result)
@@ -81,7 +81,7 @@ def write_cover_letter(fields, job_title, company="", job_description="", instru
         "job_description": job_description,
         "additional_instructions": instructions,
     }
-    letter = _chat_completion(
+    letter = _generate_content(
         system_message,
         json.dumps(user_content, ensure_ascii=False),
     ).strip()
@@ -90,37 +90,32 @@ def write_cover_letter(fields, job_title, company="", job_description="", instru
     return letter
 
 
-def _chat_completion(system_message, user_message, response_format=None):
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+def _generate_content(system_message, user_message, response_format=None):
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise AIConfigurationError(
-            "AI writing is not configured. Set the OPENAI_API_KEY environment "
+            "AI writing is not configured. Set the GEMINI_API_KEY environment "
             "variable and restart the app."
         )
 
-    base_url = os.environ.get(
-        "OPENAI_BASE_URL", "https://api.openai.com/v1"
-    ).rstrip("/")
-    if base_url.endswith("/chat/completions"):
-        endpoint = base_url
-    else:
-        endpoint = base_url + "/chat/completions"
-
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash").strip()
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        + model
+        + ":generateContent"
+    )
     payload = {
-        "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-        "messages": [
-            {"role": "system", "content": system_message},
-            {"role": "user", "content": user_message},
-        ],
+        "systemInstruction": {"parts": [{"text": system_message}]},
+        "contents": [{"role": "user", "parts": [{"text": user_message}]}],
     }
     if response_format:
-        payload["response_format"] = response_format
+        payload["generationConfig"] = {"responseMimeType": response_format}
 
     request = Request(
         endpoint,
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "Authorization": "Bearer " + api_key,
+            "x-goog-api-key": api_key,
             "Content-Type": "application/json",
         },
         method="POST",
@@ -147,12 +142,17 @@ def _chat_completion(system_message, user_message, response_format=None):
         ) from error
 
     try:
-        content = response_data["choices"][0]["message"]["content"]
+        parts = response_data["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError, TypeError) as error:
         raise AIServiceError(
             "The AI provider returned an incomplete response. Please try again."
         ) from error
-    if not isinstance(content, str):
+    content = "".join(
+        part["text"]
+        for part in parts
+        if isinstance(part, dict) and isinstance(part.get("text"), str)
+    )
+    if not content:
         raise AIServiceError(
             "The AI provider returned an invalid response. Please try again."
         )

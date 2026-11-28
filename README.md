@@ -22,13 +22,13 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-AI writing uses an OpenAI-compatible Chat Completions API. Set the API key in the environment before starting the app:
+AI writing uses the Google Gemini API. Create a Gemini API key in Google AI Studio and set it in the environment before starting the app:
 
 ```powershell
-$env:OPENAI_API_KEY = "your-api-key"
+$env:GEMINI_API_KEY = "your-api-key"
 python app.py
 ```
 
-The default model is `gpt-4o-mini`. To use another compatible model or API endpoint, set `OPENAI_MODEL` and optionally `OPENAI_BASE_URL` (the base URL should normally end in `/v1`). Configure these values in your hosting provider's environment settings for deployment; do not put API keys in source code or commit them.
+The default model is `gemini-3.6-flash`. To use another Gemini model, set `GEMINI_MODEL`. Configure these values in your hosting provider's environment settings for deployment; do not put API keys in source code or commit them.
 
-AI features send the CV details and, when provided, the job details to the configured AI provider. The provider may charge for API use. Without `OPENAI_API_KEY`, the rest of the CV builder works, but AI writing is unavailable.
+AI features send the CV details and, when provided, the job details to Google Gemini. Google may charge for API use. Without `GEMINI_API_KEY`, the rest of the CV builder works, but AI writing is unavailable.
