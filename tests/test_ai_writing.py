@@ -60,6 +60,7 @@ class AIWriterTests(unittest.TestCase):
             "gemini-test:generateContent",
         )
         self.assertEqual(request.get_header("X-goog-api-key"), "test-key")
+        mocked_urlopen.assert_called_once_with(request, timeout=90)
         payload = json.loads(request.data.decode("utf-8"))
         user_content = json.loads(payload["contents"][0]["parts"][0]["text"])
         self.assertEqual(user_content["job_title"], "Support Analyst")
