@@ -89,71 +89,89 @@ def write_cover_letter(fields, job_title, company="", job_description="", instru
         raise AIServiceError("The AI returned an empty cover letter. Please try again.")
     return letter
 
-
 def _generate_content(system_message, user_message, response_format=None):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+
     if not api_key:
         raise AIConfigurationError(
-            "AI writing is not configured. Set the GEMINI_API_KEY environment "
-            "variable and restart the app."
+            "AI writing is not configured. Set the GEMINI_API_KEY environment variable."
         )
 
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash").strip()
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
+
     endpoint = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        + model
-        + ":generateContent"
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{model}:generateContent"
     )
+
     payload = {
-        "systemInstruction": {"parts": [{"text": system_message}]},
-        "contents": [{"role": "user", "parts": [{"text": user_message}]}],
+        "systemInstruction": {
+            "parts": [
+                {
+                    "text": system_message
+                }
+            ]
+        },
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "text": user_message
+                    }
+                ]
+            }
+        ]
     }
+
     if response_format:
-        payload["generationConfig"] = {"responseMimeType": response_format}
+        payload["generationConfig"] = {
+            "responseMimeType": response_format
+        }
 
     request = Request(
         endpoint,
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "x-goog-api-key": api_key,
-            "Content-Type": "application/json",
+            "Content-Type": "application/json"
         },
-        method="POST",
+        method="POST"
     )
+
     try:
-        with urlopen(request, timeout=45) as response:
-            response_data = json.loads(response.read().decode("utf-8"))
+        print(f"Using Gemini model: {model}")
+        print(f"Calling endpoint: {endpoint}")
+
+        with urlopen(request, timeout=30) as response:
+            response_data = json.loads(
+                response.read().decode("utf-8")
+            )
+
     except HTTPError as error:
         try:
             error_body = error.read().decode("utf-8")
-        except (UnicodeDecodeError, OSError):
+        except Exception:
             error_body = str(error)
 
         raise AIServiceError(
             f"AI provider error: {error.code} - {error_body}"
         ) from error
-    except (URLError, TimeoutError, OSError):
+
+    except (URLError, TimeoutError, OSError) as error:
         raise AIServiceError(
-            "Could not reach the AI provider. Check your connection and try again."
-        )
+            f"Could not reach Gemini API: {str(error)}"
+        ) from error
+
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise AIServiceError(
-            "The AI provider returned an unreadable response. Please try again."
+            "Gemini returned an invalid response."
         ) from error
 
     try:
-        parts = response_data["candidates"][0]["content"]["parts"]
+        return response_data["candidates"][0]["content"]["parts"][0]["text"]
+
     except (KeyError, IndexError, TypeError) as error:
         raise AIServiceError(
-            "The AI provider returned an incomplete response. Please try again."
+            f"Unexpected Gemini response: {json.dumps(response_data)}"
         ) from error
-    content = "".join(
-        part["text"]
-        for part in parts
-        if isinstance(part, dict) and isinstance(part.get("text"), str)
-    )
-    if not content:
-        raise AIServiceError(
-            "The AI provider returned an invalid response. Please try again."
-        )
-    return content
