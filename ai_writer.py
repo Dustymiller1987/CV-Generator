@@ -142,8 +142,9 @@ def _generate_content(system_message, user_message, response_format=None):
     try:
         print(f"Using Gemini model: {model}")
         print(f"Calling endpoint: {endpoint}")
-
-        with urlopen(request, timeout=30) as response:
+print("Sending request to Gemini...")
+print(f"Payload size: {len(json.dumps(payload))} bytes")
+        with urlopen(request, timeout=60) as response:
             response_data = json.loads(
                 response.read().decode("utf-8")
             )
