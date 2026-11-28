@@ -129,9 +129,13 @@ def _chat_completion(system_message, user_message, response_format=None):
         with urlopen(request, timeout=45) as response:
             response_data = json.loads(response.read().decode("utf-8"))
     except HTTPError as error:
+        try:
+            error_body = error.read().decode("utf-8")
+        except (UnicodeDecodeError, OSError):
+            error_body = str(error)
+
         raise AIServiceError(
-            "The AI provider could not complete the request. Check the API "
-            "configuration and try again."
+            f"AI provider error: {error.code} - {error_body}"
         ) from error
     except (URLError, TimeoutError, OSError):
         raise AIServiceError(

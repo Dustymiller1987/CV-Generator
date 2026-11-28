@@ -3,8 +3,9 @@ import os
 import unittest
 from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError
 
-from ai_writer import AIConfigurationError, improve_cv, write_cover_letter
+from ai_writer import AIConfigurationError, AIServiceError, improve_cv, write_cover_letter
 
 
 class AIWriterTests(unittest.TestCase):
@@ -12,6 +13,24 @@ class AIWriterTests(unittest.TestCase):
         with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
             with self.assertRaises(AIConfigurationError):
                 write_cover_letter({}, "Developer")
+
+    @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"})
+    @patch(
+        "ai_writer.urlopen",
+        side_effect=HTTPError(
+            "https://example.test",
+            401,
+            "Unauthorized",
+            {},
+            BytesIO(b'{"error":"Invalid API key"}'),
+        ),
+    )
+    def test_provider_http_error_includes_status_and_response_body(self, mocked_urlopen):
+        with self.assertRaises(AIServiceError) as error:
+            improve_cv({}, "Developer")
+
+        self.assertIn("401", str(error.exception))
+        self.assertIn("Invalid API key", str(error.exception))
 
     @patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"})
     @patch("ai_writer.urlopen")
