@@ -5,6 +5,35 @@ import app
 
 
 class AIWritingRouteTests(unittest.TestCase):
+    def test_modern_pdf_renders_hobbies_only_in_the_sidebar(self):
+        fields = {
+            "name": "Alex",
+            "email": "alex@example.com",
+            "phone": "123",
+            "location": "London",
+            "linkedin": "",
+            "git_profile": "",
+            "education": "Degree",
+            "experience": "Retail assistant",
+            "skills": "Communication",
+            "certification": "First Aid",
+            "hobbies": "Cycling",
+        }
+
+        with patch("app._pdf_multi_cell") as mocked_multi_cell:
+            app._render_cv_pdf(fields, "Experienced in retail.", "modern", 1.0)
+
+        hobbies_calls = [
+            call
+            for call in mocked_multi_cell.call_args_list
+            if any(
+                isinstance(arg, str)
+                and ("Hobbies and Interests" in arg or "Cycling" in arg)
+                for arg in call.args
+            )
+        ]
+        self.assertEqual(hobbies_calls, [])
+
     def test_home_and_builder_render_templates(self):
         client = app.app.test_client()
 

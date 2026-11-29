@@ -177,9 +177,10 @@ def _render_cv_pdf(fields, summary, theme, scale, auto_page_break=False):
             ("Work Experience", fields["experience"]),
             ("Education", fields["education"]),
             ("Certifications", fields["certification"]),
-            ("Hobbies and Interests", fields["hobbies"]),
         )
     )
+    if theme != "modern":
+        sections.append(("Hobbies and Interests", fields["hobbies"]))
     for title, content in sections:
         if content.strip():
             pdf.set_text_color(*heading_color)
